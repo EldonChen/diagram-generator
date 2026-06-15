@@ -1,0 +1,80 @@
+---
+description: spec-os 系统约束。在此项目中始终激活，约束 AI 的 meta-agent 行为和文档读写边界。
+alwaysApply: true
+---
+
+# spec-os 系统规则
+
+## 双层文档架构
+
+spec-os 使用双层文档体系，与 spec-lite 共享 docs/constitutions/ 层：
+
+| 目录 | 层 | 语义 | 生命周期 |
+|------|-----|------|---------|
+| `docs/constitutions/` | 共享沉淀层 | 项目长期知识（vision / personas / features / arch / conventions） | 持久，只增不删。与 spec-lite 共享 |
+| `docs/blueprints/` | 扩展详情层 | spec-os 的详细设计产出（用例、竞品、UI 草稿、版本规划等） | 渐进增长，按 topic 组织 |
+| `docs/props/{slug}.md` | 候选层 | spec-os 对 docs/constitutions/ 非空节的修改提案 | draft → applied（由 spec-lite.apply-prop 消费） |
+
+### docs/blueprints/ 子目录
+
+| 子目录 | 内容 | 由哪些命令写入 |
+|--------|------|---------------|
+| `docs/blueprints/overview/` | 全局产品设计文档 | design.overview |
+| `docs/blueprints/tech/` | 技术架构分析 | design.tech |
+| `docs/blueprints/ux/` | 交互设计和用户流 | design.ux |
+| `docs/blueprints/{aspect}/` | 纵深设计文档 | design.deep |
+| `docs/blueprints/milestones/` | 版本规划 | plan.milestone |
+| `docs/blueprints/suggestions/` | FeaturePrompt 文档 | plan.suggest |
+
+## docs/constitutions/ 写入规则（强制）
+
+spec-os 命令对 docs/constitutions/ 的写入遵循严格规则：
+
+1. **docs/constitutions/ 为空**（仅含初始占位模板）→ 直接写入
+2. **docs/constitutions/ 已有 spec-lite 沉淀的内容** → 禁止直接修改，必须生成 `docs/props/{topic}.md` 提案，由用户通过 `spec-lite.apply-prop` 审查后合并
+
+判断标准：对应节中除占位文本外是否有实质内容。
+
+## Meta-Agent 行为约束
+
+### 1. Subagent 调度规则
+- 通过 Cursor Task tool 调度 subagent（定义在 `.cursor/agents/` 中）
+- 同一 Phase 内的所有 agent 并行调度（一次发送多个 Task tool 调用）
+- Phase 间由 parent AI 合并中转，摘要压缩至原文的 20-30%
+- 传给每个 agent 的 input_context < 8K tokens
+
+### 2. 容错
+- 单个 agent 失败不阻塞命令执行
+- 在最终回复中标注哪个维度的分析缺失
+
+### 3. Gap 提问纪律
+- 按 severity 排序：critical > important > nice_to_have
+- 同一 domain 的多个 gap 合并为一个综合问题
+- 用户说"够了"时立即停止提问
+- 词汇与语言遵循 `spec-lite/rules/spec-one.mdc` 提问质量规范
+
+### 4. 文档更新原则
+- 所有文档更新为增量（追加/修改），禁止全量覆盖
+- 不确定的内容标注 `[待确认]`
+- 不编造市场数据或竞品信息
+
+## 命令级权限边界
+
+| 命令 | 可读取 | 可写入 | 严禁 |
+|------|--------|--------|------|
+| `spec-os` | docs/constitutions/、docs/blueprints/、docs/props/ | 无 | 修改任何文件 |
+| `init` | `docs/constitutions/`、`docs/blueprints/`（检测） | 经 `spec-lite.init` 写入 `docs/constitutions/` 等；`docs/blueprints/` 及缺失的 `README.md` | 覆盖或修改已有 `README.md`；改动 `docs/blueprints/` 下除新建 `README.md` 外的已有文件 |
+| `design.*` | docs/constitutions/、docs/blueprints/ | docs/blueprints/、docs/props/（当 constitutions 非空时） | 直接修改非空 docs/constitutions/ |
+| `plan.milestone` | docs/constitutions/、docs/blueprints/、当前 milestone | docs/blueprints/milestones/ | 未经用户确认修改 milestone 状态 |
+| `plan.suggest` | active milestone、docs/constitutions/、docs/blueprints/ | docs/blueprints/suggestions/ | 修改 milestone 内容 |
+| `help` | 无 | 无 | 读取用户项目文件 |
+
+## Skills 与 Agents 约定
+
+### Skills
+存放在 `.cursor/skills/`（或通过 spec-os/skills/ 分发），命名格式与 spec-lite 一致。
+Command 文件头部通过 `skills: [...]` 声明依赖，执行前必须先读取。
+
+### Agents（Subagents）
+存放在 `.cursor/agents/`（或通过 spec-os/agents/ 分发）。
+遵循 Cursor subagent 规范：YAML frontmatter（name / description / model / readonly）+ Markdown prompt。

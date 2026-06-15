@@ -1,0 +1,77 @@
+---
+description: spec-lite 系统约束。在此项目中始终激活，约束 AI 的读写权限与行为边界。
+alwaysApply: true
+---
+
+# spec-lite 系统规则
+
+## 三层目录架构
+
+本项目使用 spec-lite 工作流，目录语义如下：
+
+| 目录 | 层 | 语义 | 生命周期 |
+|------|-----|------|---------|
+| `docs/constitutions/` | 沉淀层 | 项目长期积累的、经过验证的知识 | 持久，只增不删 |
+| `docs/features/{slug}/` | 进行层 | 当前 feature 的规格文档 | open → merged（目录删除） |
+| `docs/props/{slug}.md` | 候选层 | feature.merge 后生成的知识提案 | draft → applied（文件删除） |
+
+**词汇正交：** 语义层名为 constitutions / features / props（磁盘路径均在 `docs/` 下：`docs/constitutions/`、`docs/features/`、`docs/props/`），与命令动词（init/spec/coding/merge/apply-prop）使用不同词汇体系，禁止混淆。
+
+## AI 权限边界（强制）
+
+### 1. 跨 Feature 读取禁止
+执行任何 `feature.*` 命令时，**只能读取当前 feature 的 `docs/features/{slug}/` 目录**。  
+严禁读取其他 feature 的 `docs/features/` 子目录，无论用户是否明确要求。
+
+### 2. Constitutions 写保护
+`docs/constitutions/` 目录**只能由以下命令写入**：
+- `spec-lite.apply-prop`：通过 `docs/props/` 提案合并长期知识（常规路径）
+- `spec-lite.sync-doc`：在 `docs/props/` 为空且用户明确确认的前提下，对 `docs/constitutions/README.md` 执行低风险差异的自动同步
+
+`feature.coding`、`feature.spec`、`feature.new`、`feature.merge` 等命令严禁修改 `docs/constitutions/` 下的任何文件。
+
+### 3. Git 命令禁止自动执行
+spec-lite 中所有涉及 git 的操作（检出分支、merge、删除分支等）**只输出操作指引，不自动执行**。  
+AI 不得调用 Shell 工具执行 git 命令，除非用户明确要求。
+
+### 4. Feature 状态判断
+Feature 状态由文件系统决定：
+- **open** = `docs/features/{slug}/` 目录存在
+- **merged** = `docs/features/{slug}/` 目录已删除
+
+无需额外状态文件。merged 是终态，不可回退。
+
+### 5. 删除前确认
+删除 `docs/features/{slug}/` 目录前，必须先输出将删除的内容摘要，等待用户明确确认。
+
+## Skills 系统约定
+
+### 目录与命名
+Skills 文件存放在 `.cursor/skills/`，命名格式：`spec-lite.{layer}-{name}/SKILL.md`。
+
+| 层 | 前缀 | 用途 | 示例 |
+|----|------|------|------|
+| L1 原子工具 | `util-` | slug 派生、feature 选择等可复用逻辑 | `spec-lite.util-slug-derivation/SKILL.md` |
+| L2 文档模板 | `tpl-` | README / spec / prop / constitution 模板 | `spec-lite.tpl-feature-spec/SKILL.md` |
+| L3 交互模式 | `ux-` | git 操作指引等交互规范 | `spec-lite.ux-git-guidance/SKILL.md` |
+
+### 加载机制
+Command 文件头部通过 `skills: [skill-name-1, skill-name-2]` 声明依赖的 skill。AI 执行 command 前**必须先读取**声明的所有 skill 文件，获取模板、规则和质量检查点。
+
+### Command-Skill 边界
+- **Command 保留**：高层步骤流程（what）、上下文约束、输出格式、用户确认流程
+- **Skill 提供**：模板内容（how）、详细规则、示例/反例、质量检查点、边界条件处理
+
+### Skills 只读约束
+Skills 文件是参考资料，**不得由 command 执行过程中修改**。修改 skills 需要通过独立的 feature 流程。
+
+## Feature 生命周期概览
+
+```
+spec-lite.feature.new
+  → [可选] spec-lite.feature.spec
+  → spec-lite.feature.coding（可反复）
+  → [可选] spec-lite.feature.test（--all 可脱离 feature 独立使用）
+  → spec-lite.feature.merge
+  → [积累后] spec-lite.apply-prop
+```
