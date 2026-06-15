@@ -15,7 +15,7 @@ Git 分支管理操作指引模板。spec-lite 不自动执行 git 命令，只�
 **工作区约定（与 command 一致）：**
 
 - 在**当前仓库克隆**上执行：`git checkout -b feat/{slug}`（或切换到已存在的同名分支）
-- 实现代码默认放在仓库根下的 `feat/{slug}/`（普通子目录即可，无需单独 worktree）
+- 实现代码按 `docs/constitutions/` 中的 `arch` 分层写入（如 `src/components/`、`src/domain/`、`src/charts/`）；Git 分支名仍为 `feat/{slug}`
 - 文档始终在 `docs/features/{slug}/`，由 feature.* 命令维护
 
 ### 输出模板

@@ -26,7 +26,7 @@ feature merge 步骤 2 中使用的变更摘要模板。基于代码变更和 fe
 |------|------|------|
 | `{slug}` | 当前 feature 的 slug | — |
 | `{core_feature_N}` | 对代码变更的语义概括 | 用业务语言描述，不是文件名 |
-| `{file_path_N}` | 本 feature 变更的代码文件 | 相对于**仓库工作区根**的路径；默认在 `feat/{slug}/` 下 |
+| `{file_path_N}` | 本 feature 变更的代码文件 | 相对于**仓库工作区根**的路径；按 `docs/constitutions/` 的 `arch`/`conventions` 分层（如 `src/components/`、`src/hooks/`、`src/charts/`） |
 | `{one_line_description}` | 对该文件变更的一句话描述 | 描述做了什么，不是怎么做的 |
 | 验收条件 | `docs/features/{slug}/spec.md` | 若无 spec.md 则跳过此节 |
 
@@ -34,7 +34,7 @@ feature merge 步骤 2 中使用的变更摘要模板。基于代码变更和 fe
 
 ### 信息来源
 
-1. **本 feature 相关代码** — 默认识别 `feat/{slug}/` 下文件；若代码在其它路径，以 git 状态与实际文件为准
+1. **本 feature 相关代码** — 以 git 状态与实际文件为准；路径遵循 `docs/constitutions/README.md` 中的分层约定，**禁止**假设仓库根 `feat/{slug}/` 或 `src/features/{slug}/`
 2. **`docs/features/{slug}/README.md`** — 了解 feature 的目标描述
 3. **`docs/features/{slug}/spec.md`**（若存在） — 对照验收条件
 

@@ -53,6 +53,13 @@ skills: [spec-lite.resolve-feature]
 
 - 遵循 `docs/constitutions/README.md` 中的 `arch` 和 `conventions` 约定（如存在）
 - 遵循 `docs/features/{slug}/spec.md` 中的验收条件（如存在）
+- **实现代码**按技术分层写入，而非 spec-lite feature slug 目录：
+  - UI 组件 → `src/components/{area}/`（如 `editor/`、`home/`）
+  - 自定义 hooks → `src/hooks/`
+  - 图表注册表 → `src/charts/`
+  - 领域 / 持久化 / store 等 → `src/domain/`、`src/persistence/`、`src/store/` 等
+- **禁止**在仓库根 `feat/` 或 `src/features/{slug}/` 下新建实现代码
+- **单元测试**与实现同目录，命名 `*.test.ts` / `*.test.tsx`
 
 ### 5. 输出变更摘要
 
@@ -70,6 +77,6 @@ skills: [spec-lite.resolve-feature]
 ## 边界条件
 
 - **docs/features/{slug}/ 不存在** → 报错，提示先运行 `feature.new`
-- **`feat/{slug}/` 目录不存在** → 于首次编码时在仓库根下**创建** `feat/{slug}/` 再写入代码，并在变更摘要中说明；**禁止**要求用户执行 `git worktree add`
+- **`src/features/{slug}/` 不存在** → 首次编码时按分层写入对应 `src/` 子目录；**禁止**在仓库根 `feat/` 下放置实现代码
 - **用户手动修改了代码** → 基于当前文件状态继续迭代，不假设代码与上次输出一致
 - **docs/constitutions/ 不存在** → 跳过，不报错

@@ -25,9 +25,9 @@ skills: [spec-lite.resolve-feature]
 
 ### 2. 为增量代码生成单元测试
 
-读取 `feat/{slug}/`（默认实现目录）中新增或修改的代码文件，为其生成单元测试：
+读取本次 feature 变更涉及的 `src/` 实现文件，为其生成单元测试：
 
-- 测试文件放在 `feat/{slug}/` 对应测试目录（遵循项目现有测试约定）
+- 测试文件与实现文件**同目录**（`*.test.ts` / `*.test.tsx`），遵循 Vitest 社区惯例
 - 若项目无测试约定，按语言惯例放置（`__tests__/`、`*_test.go`、`*.spec.ts` 等）
 - 覆盖范围：公开接口、边界条件、错误路径
 - 遵循 `docs/constitutions/README.md` 中的测试约定（如存在）
@@ -137,7 +137,7 @@ skills: [spec-lite.resolve-feature]
 ## 上下文约束
 
 **Feature 模式：**
-- 只允许读取 `docs/features/{slug}/`、`feat/{slug}/`、`docs/constitutions/README.md`
+- 只允许读取 `docs/features/{slug}/`、`docs/constitutions/README.md`，以及本次 feature 修改的 `src/` 路径
 - 严禁读取其他 feature 的 `docs/features/` 子目录
 - 严禁修改 `docs/constitutions/`
 
@@ -148,7 +148,6 @@ skills: [spec-lite.resolve-feature]
 ## 边界条件
 
 - **Feature 模式无 open feature** → 报错，提示先运行 `feature.new`
-- **feat/{slug}/ 不存在** → 报错，提示先运行 `feature.coding`（或在本仓库创建该目录并放入实现代码）
-- **feat/{slug}/ 无增量代码** → 跳过测试生成，仍生成 changes.md 和 acceptance-guide.md
+- **无对应 `src/` 实现变更** → 跳过测试生成，仍生成 changes.md 和 acceptance-guide.md
 - **项目无测试框架** → Agent 按语言惯例选定框架并在输出中声明假定，**不**额外弹窗确认
 - **`--all` 且无业务代码** → 输出提示，无需操作

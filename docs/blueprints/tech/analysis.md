@@ -7,9 +7,13 @@
 
 ## 代码库现状
 
-项目基于 **TanStack Start** 脚手架，当前为占位首页，**功能实现覆盖率 0%**。
+> **注**：下列「初始快照」为 `design.tech` 首次分析时（v1.0 实施前）的记录；v1.0 里程碑完成后，实现已落地，详见 `docs/constitutions/README.md` 的 `features` / `arch` 节。
 
-| 维度 | 现状 |
+**初始快照（2026-06-15，实施前）：**
+
+项目基于 **TanStack Start** 脚手架，当时为占位首页，**功能实现覆盖率 0%**。
+
+| 维度 | 现状（实施前） |
 |------|------|
 | 运行时 | Bun（`bun.lock`） |
 | 前端 | React 19 + TypeScript |
@@ -19,6 +23,8 @@
 | 状态 | `@tanstack/react-store` 在依赖中，**未使用** |
 | 源码规模 | `src/` 约 6 个文件（`routes/`、`router.tsx`、`lib/utils.ts`） |
 | 缺失能力 | 无图表/几何、无存储层、无导出库、无 IndexedDB 封装 |
+
+**v1.0 实施后（当前）：** 双栏编辑器、三种结构图、IndexedDB 持久化、PNG/SVG 导出、撤销重做等已按 `docs/constitutions/` 落地；源码按 `src/components/`、`src/hooks/`、`src/charts/`、`src/domain/` 等分层组织。
 
 产品目标（`docs/blueprints/overview/index.md`）：本地优先 Web App、双栏 Live Editor、金字塔/漏斗/循环三种参数化结构图、自定义字体与调色板、PNG/SVG 导出、单项目多图表、IndexedDB/localStorage 持久化、无后端。
 
@@ -126,11 +132,11 @@
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  diagram-generator (TanStack Start App)                      │
-│  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────┐ │
-│  │ routes      │  │ features/    │  │ persistence (idb)   │ │
-│  │ (client)    │→ │ editor       │→ │ export              │ │
-│  └─────────────┘  │ charts       │  └─────────────────────┘ │
-│                    │ store        │                            │
+│  ┌─────────────┐  ┌──────────────────┐  ┌─────────────────────┐ │
+│  │ routes      │  │ components/      │  │ persistence (idb)   │ │
+│  │ (client)    │→ │ editor, home     │→ │ export              │ │
+│  └─────────────┘  │ charts, hooks    │  └─────────────────────┘ │
+│                    │ store            │                            │
 │                    └──────┬───────┘                            │
 │                           ▼                                    │
 │              ┌────────────────────────┐                        │
@@ -148,9 +154,11 @@
 
 | 模块 | 职责 | 依赖 | 接口 |
 |------|------|------|------|
-| `routes` | 页面壳、client-only 边界 | `features/editor`, `ui` | `/`, `/editor/$chartId` |
-| `features/editor` | 双栏 Live Editor、图切换、导出触发 | `store`, `features/charts`, `ui`, `export`, `persistence` | `EditorPage` |
-| `features/charts` | 三类型注册表、控制面板 schema | `domain/*`, `render/svg`, `store` | `ChartTypeRegistry`, `ControlPanel` |
+| `routes` | 页面壳、client-only 边界 | `components/editor`, `components/home`, `components/ui` | `/`, `/editor` |
+| `components/editor` | 双栏 Live Editor、图切换、导出触发 | `store`, `charts`, `components/ui`, `hooks`, `export`, `persistence` | `EditorShell` |
+| `components/home` | 冷启动入口、最近项目卡片 | `persistence` | `HomeEntry` |
+| `charts` | 三类型注册表、控制面板 schema | `domain/*`, `render/svg`, `store` | `ChartTypeRegistry`, control-panel schemas |
+| `hooks` | 编辑器快捷键等横切逻辑 | `store` | `useEditorUndoRedoShortcuts` |
 | `domain/models` | `Project`, `Chart`, `Style`, `Layer`；Zod 校验 | — | 纯 TS 类型 + schema |
 | `domain/geometry` | 布局计算（梯形堆叠、等角弧、标签框） | `domain/models`, `d3-shape` | `computeLayout(chart): Geometry` |
 | `render/svg` | React SVG 组件 | `domain/geometry`, `@visx/shape` | `<ChartSvg spec={...} />` |
@@ -158,9 +166,9 @@
 | `store` | 当前项目、选中图、脏标记、undo（v2） | `domain/models` | TanStack Store slices |
 | `persistence` | IndexedDB CRUD、schema 版本迁移 | `domain/models` | `loadProject()`, `saveProject()` |
 | `export` | PNG/SVG 下载 | `render/svg` | `exportPng()`, `exportSvg()` |
-| `ui` | shadcn 封装（ColorPicker、FontSelect、LayerList） | — | 通用表单组件 |
+| `ui` | shadcn 封装（`components/ui`） | — | button、input、popover、slider 等 |
 
-**依赖方向：** `routes` → `features` → (`store` | `render` | `persistence` | `export`) → `domain` → `d3-shape`；**domain 不依赖 React**。
+**依赖方向：** `routes` → `components` / `hooks` / `charts` → (`store` | `render` | `persistence` | `export`) → `domain` → `d3-shape`；**domain 不依赖 React**。
 
 **目录结构（建议）：**
 
@@ -171,14 +179,16 @@ src/
 │   └── geometry/        # pyramid.ts, funnel.ts, cycle.ts
 ├── render/
 │   ├── svg/             # React 组件
-│   └── svg-string/      # 纯函数 SVG 输出
-├── features/
-│   ├── editor/
-│   └── charts/
+│   └── svg-string/      # 纯函数 SVG 输出（预留）
+├── charts/              # ChartTypeRegistry、control-panel schemas
+├── components/
+│   ├── editor/          # EditorShell、ChartPreview、ControlPanel 等
+│   ├── home/            # HomeEntry
+│   └── ui/              # shadcn 基础组件
+├── hooks/               # 自定义 React hooks
 ├── persistence/
 ├── export/
 ├── store/
-├── ui/
 └── routes/
 ```
 
@@ -268,7 +278,7 @@ interface ChartTypeDefinition {
 
 - `persistence`（IndexedDB）
 - `export`（DOM 快照）
-- `features/editor` 全文
+- `components/editor`、`components/home` 全文
 
 ---
 
@@ -320,7 +330,7 @@ interface ChartTypeDefinition {
 2. **domain/geometry/cycle**（d3 pie/arc，验证最多）
 3. **render/svg** 循环图 + 左侧预览
 4. **domain/geometry/funnel** + **pyramid**（共用梯形堆叠）
-5. **features/editor** 双栏壳 + shadcn 控件
+5. **components/editor** 双栏壳 + shadcn 控件
 6. **store** + **persistence**（idb）
 7. **export** PNG/SVG
 8. 单项目多图列表 UX
