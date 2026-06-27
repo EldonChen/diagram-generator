@@ -1,213 +1,127 @@
-Welcome to your new TanStack Start app! 
+# Diagram Generator
 
-# Getting Started
+面向文档作者的轻量结构图生成器。在浏览器中通过参数化 Live Editor 快速制作金字塔、漏斗、循环三种结构图，数据仅存本地，可导出 PNG / SVG 嵌入文档。
 
-To run this application:
+## 功能概览
+
+- **三种结构图**：金字塔（pyramid）、漏斗（funnel）、循环（cycle，支持可变段数，最多 12 段）
+- **双栏 Live Editor**：左侧实时预览，右侧 schema 驱动的控制面板
+- **单项目多图表**：同一写作任务内管理多张图，支持新建、切换、重命名、删除
+- **本地优先**：项目与图表数据存于 IndexedDB，界面偏好存于 localStorage，无需账号与后端
+- **样式定制**：项目级调色板与默认字体；图表级覆盖；支持上传 `.woff2` / `.ttf` 自定义字体
+- **导出**：一键导出 SVG 或 PNG，便于插入 Word、Notion、幻灯片等
+- **撤销 / 重做**：`Ctrl+Z` / `Ctrl+Shift+Z`，按图表独立维护历史栈（深度 20）
+- **自动保存**：编辑约 300ms 防抖后写回本地存储
+
+## 技术栈
+
+| 类别 | 选型 |
+|------|------|
+| 框架 | [TanStack Start](https://tanstack.com/start) + React 19 |
+| 路由 | [TanStack Router](https://tanstack.com/router)（文件路由，`/`、`/editor` 均为 client-only） |
+| 状态 | [TanStack Store](https://tanstack.com/store) |
+| 几何 | [d3-shape](https://github.com/d3/d3-shape) |
+| 渲染 | [@visx/shape](https://airbnb.io/visx/docs/shape) + [@visx/group](https://airbnb.io/visx/docs/group)（SVG 为唯一渲染真源） |
+| 持久化 | [idb](https://github.com/jakearchibald/idb)（IndexedDB） |
+| 导出 | [html-to-image](https://github.com/bubkoo/html-to-image)（PNG 从预览 DOM 快照） |
+| 校验 | [Zod](https://zod.dev/) |
+| 样式 | Tailwind CSS 4 + [shadcn/ui](https://ui.shadcn.com/) |
+| 构建 / 包管理 | Vite 8 + [Bun](https://bun.sh/) |
+
+## 快速开始
+
+### 环境要求
+
+- [Bun](https://bun.sh/)（推荐，与仓库 `bun.lock` 一致）
+
+### 安装与运行
 
 ```bash
 bun install
-bun --bun run dev
+bun run dev
 ```
 
-# Building For Production
+开发服务器默认在 [http://localhost:3000](http://localhost:3000) 启动。
 
-To build this application for production:
+### 构建与预览
 
 ```bash
-bun --bun run build
+bun run build
+bun run preview
 ```
 
-## Testing
-
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+### 测试与代码质量
 
 ```bash
-bun --bun run test
+bun run test      # Vitest 单元测试
+bun run lint      # ESLint
+bun run format    # Prettier + ESLint 自动修复
+bun run check     # Prettier 格式检查
 ```
 
-## Styling
+## 使用说明
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+1. 打开首页 `/`，继续编辑最近项目或新建项目
+2. 进入 `/editor` 双栏编辑器
+3. 顶栏 **Chart list** 可新建、切换、重命名或删除图表
+4. 右侧面板调整层级文案、颜色与图表参数；**Global style** 设置项目级字体与调色板
+5. 顶栏 **Export SVG** / **Export PNG** 下载当前预览图
 
-### Removing Tailwind CSS
+> **说明**：当前版本面向单人本地使用，不提供团队协作、云端同步或 AI 生图。漏斗图为文档插图模式（等高层级 + 文案），非按数值比例的数据漏斗。
 
-If you prefer not to use Tailwind CSS:
+## 项目结构
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Uninstall the packages: `bun install @tailwindcss/vite tailwindcss -D`
-
-## Linting & Formatting
-
-
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
-
-```bash
-bun --bun run lint
-bun --bun run format
-bun --bun run check
+```
+src/
+├── domain/           # 领域模型与几何计算（无 React 依赖）
+│   ├── models/       # Project、Chart、Layer、Style（Zod schema）
+│   └── geometry/     # computeLayout：金字塔 / 漏斗 / 循环布局
+├── render/svg/       # React SVG 图表组件
+├── charts/           # 图表类型注册表与控制面板 schema
+├── components/
+│   ├── editor/       # EditorShell、预览、控制面板、图表列表
+│   ├── home/         # 首页入口
+│   └── ui/           # shadcn 基础组件
+├── store/            # editor-store、按图表的 undo/redo
+├── persistence/      # IndexedDB 项目存储、字体、UI 偏好
+├── export/           # SVG / PNG 导出
+├── style/            # 样式解析与 @font-face 注入
+├── hooks/            # 编辑器快捷键等
+└── routes/           # TanStack Router 页面路由
 ```
 
+依赖方向：`routes` → `components` / `charts` → `store` / `render` / `persistence` / `export` → `domain`。
 
-## Shadcn
+更完整的产品与架构说明见 [`docs/constitutions/README.md`](docs/constitutions/README.md)。
 
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
+## 开发说明
 
-```bash
-pnpm dlx shadcn@latest add button
-```
+- **新增 shadcn 组件**（示例）：
 
+  ```bash
+  pnpm dlx shadcn@latest add button
+  ```
 
+- **路由生成**：修改 `src/routes/` 后如需更新路由树，可执行 `bun run generate-routes`
+- **测试约定**：与实现同目录的 `*.test.ts` / `*.test.tsx`；`domain` 层含往返与非法输入测试
+- **循环图段数上限**：`CYCLE_SEGMENT_LIMIT = 12`，定义于 `src/components/editor/constants.ts`
 
-## Routing
+## 产品边界
 
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
+| 会做 | 不做 |
+|------|------|
+| 本地优先 Web App | 团队协作与共享 |
+| 三种参数化结构图 | 通用自由绘图 / 白板 |
+| PNG / SVG 导出 | v1 的 PPTX / PDF / 源码导出 |
+| 单项目多图表 | SaaS 账号与云端同步 |
+| 自定义字体与配色 | AI 一键成图 |
 
-### Adding A Route
+## 相关文档
 
-To add a new route to your application just add a new file in the `./src/routes` directory.
+- [产品概览](docs/blueprints/overview/index.md)
+- [技术分析](docs/blueprints/tech/analysis.md)
+- [版本规划](docs/blueprints/milestones/)
 
-TanStack will automatically generate the content of the route file for you.
+## License
 
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+尚未指定开源许可证。
